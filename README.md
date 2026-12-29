@@ -1,6 +1,19 @@
 # pulse
 
+[![ci](https://github.com/KHUSHIM02/pulse/actions/workflows/ci.yml/badge.svg)](https://github.com/KHUSHIM02/pulse/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 An uptime monitor that runs on Kubernetes and alerts on error budgets instead of single failures. The app is small on purpose. The point of the project is everything around it: tests, image, chart, release pipeline, GitOps and monitoring.
+
+**Tech:** Python (FastAPI), Docker, Kubernetes, Helm, GitHub Actions, Argo CD, Prometheus, Grafana, Trivy
+
+**Short on time? Start with these:**
+
+1. [CI runs](https://github.com/KHUSHIM02/pulse/actions/workflows/ci.yml): every push is installed and tested in a real Kubernetes cluster
+2. [Deployment](charts/pulse/templates/deployment.yaml): probes, zero-downtime rollout and locked-down pods
+3. [Alerts](charts/pulse/templates/monitoring.yaml): Prometheus rules based on an error budget
+4. [Release workflow](.github/workflows/release.yml): build, scan, publish, then deploy through Git
+
+## Architecture
 
 ```mermaid
 flowchart LR
