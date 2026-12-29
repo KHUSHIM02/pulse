@@ -1,0 +1,6 @@
+replicas: 1
+image:
+  tag: "1.0.0"  # updated by the release workflow
+targets:
+  - name: github
+    url: https://github.com

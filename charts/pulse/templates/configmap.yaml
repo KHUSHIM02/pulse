@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-targets
+  labels: {{- include "pulse.labels" . | nindent 4 }}
+data:
+  targets.yaml: |
+    targets: {{- toYaml .Values.targets | nindent 6 }}

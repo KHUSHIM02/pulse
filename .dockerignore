@@ -1,0 +1,5 @@
+*
+!app
+!requirements.txt
+!targets.yaml
+**/__pycache__

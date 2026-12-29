@@ -1,0 +1,6 @@
+targets:
+  - name: github
+    url: https://github.com
+  - name: python
+    url: https://www.python.org
+    interval: 60

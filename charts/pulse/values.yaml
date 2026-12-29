@@ -1,0 +1,26 @@
+image:
+  repository: ghcr.io/khushim02/pulse
+  tag: ""  # defaults to the chart's appVersion
+  pullPolicy: IfNotPresent
+
+replicas: 2
+
+targets:
+  - name: github
+    url: https://github.com
+
+resources:
+  requests: {cpu: 50m, memory: 96Mi}
+  limits: {memory: 192Mi}
+
+# The two settings below need the Prometheus Operator in the cluster.
+monitoring:
+  enabled: false
+  labels: {release: monitoring}
+  dashboard: true
+
+slo:
+  objective: 99.9  # percent of checks that must pass over 30 days
+
+networkPolicy:
+  enabled: true

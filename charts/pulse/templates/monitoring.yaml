@@ -1,0 +1,71 @@
+{{- if .Values.monitoring.enabled }}
+{{- $budget := divf (subf 100.0 .Values.slo.objective) 100.0 }}
+{{- $job := printf "namespace=%q, service=%q" .Release.Namespace .Release.Name }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "pulse.labels" . | nindent 4 }}
+    {{- toYaml .Values.monitoring.labels | nindent 4 }}
+spec:
+  selector:
+    matchLabels: {{- include "pulse.selector" . | nindent 6 }}
+  endpoints:
+    - {port: http, path: /metrics, interval: 30s}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "pulse.labels" . | nindent 4 }}
+    {{- toYaml .Values.monitoring.labels | nindent 4 }}
+spec:
+  groups:
+    - name: pulse.slo
+      rules:
+        {{- range $window := list "5m" "30m" "1h" "6h" }}
+        - record: pulse:error_ratio:rate{{ $window }}
+          expr: |
+            sum by (target) (rate(pulse_checks_total{result="failure", {{ $job }}}[{{ $window }}]))
+              / sum by (target) (rate(pulse_checks_total{ {{- $job -}} }[{{ $window }}]))
+        {{- end }}
+        # At 14.4x, a 30-day error budget is gone in about two days.
+        - alert: PulseErrorBudgetBurningFast
+          expr: |
+            pulse:error_ratio:rate1h > (14.4 * {{ $budget }})
+              and pulse:error_ratio:rate5m > (14.4 * {{ $budget }})
+          for: 2m
+          labels: {severity: page}
+          annotations:
+            summary: "{{ `{{ $labels.target }}` }} is failing fast enough to use up its error budget in two days"
+        # At 6x, it is gone in five days.
+        - alert: PulseErrorBudgetBurningSlowly
+          expr: |
+            pulse:error_ratio:rate6h > (6 * {{ $budget }})
+              and pulse:error_ratio:rate30m > (6 * {{ $budget }})
+          for: 15m
+          labels: {severity: ticket}
+          annotations:
+            summary: "{{ `{{ $labels.target }}` }} will use up its error budget in five days"
+        - alert: PulseNotReporting
+          expr: absent(pulse_target_up{ {{- $job -}} })
+          for: 5m
+          labels: {severity: page}
+          annotations:
+            summary: "pulse itself is down, so nothing is being watched"
+{{- if .Values.monitoring.dashboard }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-dashboard
+  labels:
+    {{- include "pulse.labels" . | nindent 4 }}
+    grafana_dashboard: "1"
+data:
+  pulse.json: |-
+    {{- .Files.Get "dashboards/pulse.json" | nindent 4 }}
+{{- end }}
+{{- end }}
